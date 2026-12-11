@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Local Cache Service</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Once it's stable, we would download these files from a CDN and make local imports here -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mini.css@3.0.1/dist/mini-default.min.css" />
+  <script src="https://unpkg.com/htmx.org"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/ext/client-side-templates.js"></script>
+  <script src="https://unpkg.com/mustache@latest"></script>
+  <style>
+    tr.clickable { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header class="sticky">
+    <a href="/" class="logo">Local Cache Service</a>
+  </header>
+
+  <main class="container">
+    <section id="current-user"
+      hx-get="/system/current-user"
+      hx-trigger="load"
+      hx-ext="client-side-templates"
+      mustache-template="current-user-template">
+      <p class="secondary">Loading user...</p>
+    </section>
+
+    <section id="service-account">
+      <h2>Service account</h2>
+      <p id="service-account-state" class="secondary">Loading...</p>
+      <form id="service-account-form" style="display:none">
+        <label for="service-api-key">API key</label>
+        <input id="service-api-key" type="password" autocomplete="off" placeholder="key-..." />
+        <button type="submit" class="primary">Save</button>
+      </form>
+      <button type="button" id="service-account-clear" style="display:none">Clear</button>
+      <p id="service-account-error" style="color:#b00020"></p>
+    </section>
+
+    <section id="cases">
+      <h2>Cases</h2>
+      <table class="striped">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Last Sync</th>
+            <th>Status</th>
+            <th>Local Modified</th>
+            <th style="text-align:right">Files</th>
+          </tr>
+        </thead>
+        <tbody
+          hx-get="/system/cases"
+          hx-trigger="load"
+          hx-ext="client-side-templates"
+          mustache-template="cases-template"
+          hx-swap="innerHTML">
+          <tr>
+            <td colspan="6" class="secondary">Loading cases...</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <template id="current-user-template">
+    <p>
+      <strong>{{firstName}} {{lastName}}</strong>
+      <span class="secondary">{{email}} · {{accountName}}</span><br />
+      <span class="secondary">Token expires: <time datetime="{{tokenExpiration}}">{{tokenExpiration}}</time></span>
+    </p>
+  </template>
+
+  <template id="cases-template">
+    {{#.}}
+    <tr class="clickable" data-href="/case.html?caseId={{caseId}}">
+      <td><code>{{caseId}}</code></td>
+      <td>{{name}}</td>
+      <td>
+        {{#lastSyncTime}}<time datetime="{{lastSyncTime}}">{{lastSyncTime}}</time>{{/lastSyncTime}}
+        {{^lastSyncTime}}<span class="secondary">n/a</span>{{/lastSyncTime}}
+      </td>
+      <td><small class="secondary" data-status="{{status}}" data-attempts="{{attempts}}">{{status}}</small></td>
+      <td>
+        {{#localModifiedAt}}<time datetime="{{localModifiedAt}}">{{localModifiedAt}}</time>{{/localModifiedAt}}
+        {{^localModifiedAt}}<span class="secondary">n/a</span>{{/localModifiedAt}}
+      </td>
+      <td style="text-align:right">{{filesCount}}</td>
+    </tr>
+    {{/.}}
+  </template>
+
+  <script>
+    <!-- It's easier to duplicate this method rather than extracting it into shared js file -->
+    function formatAllTimes(root) {
+      root = root || document;
+      root.querySelectorAll('time').forEach(function(timeTag) {
+        if (timeTag.dataset.formatted === '1') return;
+        const isoDate = timeTag.getAttribute('datetime') || timeTag.textContent;
+        if (!isoDate) return;
+        const date = new Date(isoDate);
+        if (!isNaN(date)) {
+          timeTag.textContent = date.toLocaleString();
+          timeTag.dataset.formatted = '1';
+        }
+      });
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      formatAllTimes(document);
+    });
+    document.body.addEventListener('htmx:afterSwap', function(evt) {
+      const root = evt.target || document;
+      formatAllTimes(root);
+      root.querySelectorAll('small.secondary[data-status]').forEach(function(el){
+        if (el.getAttribute('data-status') === 'ERROR') {
+          const n = parseInt(el.getAttribute('data-attempts') || '0', 10);
+          el.textContent = n > 0 ? 'ERROR (' + n + ')' : 'ERROR';
+        }
+      });
+    });
+
+    function renderServiceAccount(status) {
+      const state = document.getElementById('service-account-state');
+      document.getElementById('service-account-form').style.display = status.canSetApiKey ? '' : 'none';
+      document.getElementById('service-account-clear').style.display = status.configured ? '' : 'none';
+      if (!status.configured && !status.canSetApiKey) {
+        state.textContent = 'Not configured. LCS syncs as the signed-in user.';
+      } else if (!status.configured) {
+        state.textContent = 'Not configured. Enter an API key of the account so LCS can sync without a signed-in user.';
+      } else {
+        const expires = status.tokenExpiration ? new Date(status.tokenExpiration).toLocaleString() : 'n/a';
+        state.textContent = 'Configured (mode: ' + status.mode + '). Service user: ' + (status.serviceUserUid || 'n/a') +
+          ', token expires: ' + expires + (status.lastError ? '. Last error: ' + status.lastError : '');
+      }
+    }
+
+    function loadServiceAccount() {
+      fetch('/system/service-account')
+        .then(function(r) { return r.json(); })
+        .then(renderServiceAccount)
+        .catch(function(e) { document.getElementById('service-account-error').textContent = String(e); });
+    }
+
+    function sendServiceAccount(url, body) {
+      const error = document.getElementById('service-account-error');
+      error.textContent = '';
+      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+        .then(function(r) {
+          if (!r.ok) return r.text().then(function(t) { throw new Error(t || r.statusText); });
+          return r.json();
+        })
+        .then(function(status) {
+          document.getElementById('service-api-key').value = '';
+          renderServiceAccount(status);
+        })
+        .catch(function(e) { error.textContent = e.message; });
+    }
+
+    document.getElementById('service-account-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      sendServiceAccount('/system/service-account', { apiKey: document.getElementById('service-api-key').value });
+    });
+
+    document.getElementById('service-account-clear').addEventListener('click', function() {
+      sendServiceAccount('/system/service-account/delete');
+    });
+
+    loadServiceAccount();
+
+    document.addEventListener('click', function(e) {
+      const tr = e.target.closest('tr.clickable');
+      if (tr && tr.dataset.href) {
+        window.location.href = tr.dataset.href;
+      }
+    });
+  </script>
+</body>
+</html>

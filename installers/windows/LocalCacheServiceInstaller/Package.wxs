@@ -1,0 +1,68 @@
+﻿<?include Environment.wxi?>
+<?define Manufacturer = "SmileInspector" ?>
+<?include Version.wxi?>
+
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="$(Name)"
+           Manufacturer="$(Manufacturer)"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="$(var.UpgradeCode)"
+           Compressed="true">
+    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeError)" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="ROOTDIRECTORY" Name="$(var.Manufacturer)">
+        <Directory Id="INSTALLFOLDER" Name="$(Name)" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- The files inside this DirectoryRef are linked to
+             the SmileInspectorLCS directory via INSTALLFOLDER -->
+    <DirectoryRef Id="INSTALLFOLDER">
+
+      <Component Id="ServiceSupplimentaryFiles1">
+        <File Id="Lcs.WindowsService"
+              Source="..\..\..\service-tools\windows\local-cache-service.exe"
+              KeyPath="true" />
+        <RemoveFile Id="ALLFILES1" Name="*.*" On="both" />
+      </Component>
+
+      <Component Id="ServiceSupplimentaryFiles2">
+        <File Id="Lcs.WindowsServiceConfig"
+              Source="..\..\..\service-tools\windows\lcs-service.xml"
+              KeyPath="true" />
+        <RemoveFile Id="ALLFILES2" Name="*.*" On="both" />
+      </Component>
+
+      <Component Id="ServiceExecutable" Bitness="always64">
+        <File Id="SmileInspectorLCS.exe"
+              Source="..\..\..\service-tools\windows\lcs-service.exe"
+              KeyPath="true" />
+        <RemoveFile Id="ALLFILES3" Name="*.*" On="both" />
+        <ServiceInstall Id="ServiceInstaller"
+                        Type="ownProcess"
+                        Name="$(var.ServiceId)"
+                        DisplayName="$(Name)"
+                        Description="Caches SmileInspector data on this PC to speed up loading and reduce repeated downloads."
+                        Start="auto"
+                        ErrorControl="normal" />
+        <ServiceControl Id="StartService"
+                        Start="install"
+                        Stop="both"
+                        Remove="uninstall"
+                        Name="$(var.ServiceId)"
+                        Wait="true" />
+      </Component>
+    </DirectoryRef>
+    <Feature Id="Service1" Title="LCS Service Setup 1" Level="1">
+      <ComponentRef Id="ServiceSupplimentaryFiles1" />
+    </Feature>
+    <Feature Id="Service2" Title="LCS Service Setup 2" Level="1">
+      <ComponentRef Id="ServiceSupplimentaryFiles2" />
+    </Feature>
+    <Feature Id="Service3" Title="LCS Service Setup 3" Level="1">
+      <ComponentRef Id="ServiceExecutable" />
+    </Feature>
+  </Package>
+</Wix>

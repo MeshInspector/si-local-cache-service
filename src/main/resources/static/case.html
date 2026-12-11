@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Case – Local Cache Service</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mini.css@3.0.1/dist/mini-default.min.css" />
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.12/dist/ext/client-side-templates.js"></script>
+    <script src="https://unpkg.com/mustache@latest"></script>
+    <style>
+        table { width: 100%; }
+    </style>
+</head>
+<body>
+<header class="sticky">
+    <a href="/" class="logo">Local Cache Service</a>
+    <a href="/" class="button">← Back to cases</a>
+</header>
+
+<main class="container">
+    <h2>Case <code id="case-code">...</code></h2>
+
+    <section id="case-folder-section">
+        <button type="button" id="case-folder-open" class="primary">Open case folder</button>
+        <small class="secondary">Rebuilds the folder from the cache on every click; anything added to it by hand is removed.</small>
+        <div id="case-folder-result" style="display:none">
+            <input id="case-folder-path" type="text" readonly style="width:100%" />
+            <button type="button" id="case-folder-copy">Copy</button>
+            <small class="secondary">Paste the path into Explorer or Finder.</small>
+        </div>
+        <p id="case-folder-error" style="color:#b00020"></p>
+    </section>
+
+    <section id="files-section">
+        <h4>Files</h4>
+        <table class="striped">
+            <thead>
+            <tr>
+                <th>Key</th>
+                <th>Size</th>
+                <th>Checksum</th>
+                <th>Updated</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="files-body"
+                   hx-get="/system/cases/{{caseId}}/files"
+                   hx-vals='js:{ caseId: new URLSearchParams(location.search).get("caseId") }'
+                   hx-trigger="load"
+                   hx-swap="innerHTML"
+                   hx-ext="client-side-templates"
+                   mustache-template="files-template">
+            <tr>
+                <td colspan="5" class="secondary">Loading files...</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<template id="files-template">
+    {{#.}}
+    <tr>
+        <td><code>{{key}}</code></td>
+        <td>{{fileSize}}</td>
+        <td><small class="secondary">{{checksum}}</small></td>
+        <td><time datetime="{{fileUpdatedAt}}">{{fileUpdatedAt}}</time></td>
+        <td><a href="/v1/cases/{{caseId}}/files/{{uid}}" target="_blank">Open</a></td>
+    </tr>
+    {{/.}}
+    {{^.}}
+    <tr>
+        <td colspan="5" class="secondary">No files</td>
+    </tr>
+    {{/.}}
+</template>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function(){
+        const code = new URLSearchParams(location.search).get('caseId') || '';
+        document.getElementById('case-code').textContent = code || 'N/A';
+    });
+
+    document.getElementById('case-folder-open').addEventListener('click', function() {
+        const caseId = new URLSearchParams(location.search).get('caseId') || '';
+        const button = this;
+        const error = document.getElementById('case-folder-error');
+        error.textContent = '';
+        button.disabled = true;
+        fetch('/system/cases/' + encodeURIComponent(caseId) + '/folder', { method: 'POST' })
+            .then(function(r) {
+                if (!r.ok) return r.text().then(function(t) { throw new Error(t || r.statusText); });
+                return r.json();
+            })
+            .then(function(folder) {
+                document.getElementById('case-folder-path').value = folder.path;
+                document.getElementById('case-folder-result').style.display = '';
+            })
+            .catch(function(e) { error.textContent = e.message; })
+            .finally(function() { button.disabled = false; });
+    });
+
+    document.getElementById('case-folder-copy').addEventListener('click', function() {
+        const input = document.getElementById('case-folder-path');
+        input.select();
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(input.value);
+        } else {
+            document.execCommand('copy');
+        }
+    });
+
+    function formatAllTimes(root) {
+        root = root || document;
+        root.querySelectorAll('time').forEach(function(timeTag) {
+            if (timeTag.dataset.formatted === '1') return;
+            const isoDate = timeTag.getAttribute('datetime') || timeTag.textContent;
+            if (!isoDate) return;
+            const date = new Date(isoDate);
+            if (!isNaN(date)) {
+                timeTag.textContent = date.toLocaleString();
+                timeTag.dataset.formatted = '1';
+            }
+        });
+    }
+
+    document.body.addEventListener('htmx:afterSwap', function(evt){
+        formatAllTimes(evt.target || document);
+    });
+</script>
+
+</body>
+</html>

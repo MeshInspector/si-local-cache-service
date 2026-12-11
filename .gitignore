@@ -1,0 +1,117 @@
+.gradle
+build/
+build-*/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+.env
+**/.env
+
+# Kotlin/Gradle local caches
+.kotlinc/
+.kotlin/
+
+# Logs and temp artifacts
+logs/
+log/
+*.log
+tmp/
+temp/
+run/
+
+# OS-specific files
+.DS_Store
+Thumbs.io.smileinspector.cacheservice.db
+
+# Python test environment and caches
+.venv/
+**/.venv/
+venv/
+**/__pycache__/
+__pycache__/
+*.pyc
+*.pyo
+
+# Local databases (e.g., SQLite)
+*.io.smileinspector.cacheservice.db
+**/*.io.smileinspector.cacheservice.db
+*.sqlite
+*.sqlite3
+*.io.smileinspector.cacheservice.db-shm
+*.io.smileinspector.cacheservice.db-wal
+*.io.smileinspector.cacheservice.db-journal
+
+# Terraform (local-only files)
+.terraform/
+**/.terraform/*
+terraform.tfstate
+terraform.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+.terraformrc
+terraform.rc
+
+# Environment files (keep examples)
+.env.local
+.env.*
+!.env.example
+!**/.env.example
+
+# Junie instruction files
+.junie/
+junie-instructions.md
+junie_instructions.md
+JUNIE_INSTRUCTIONS.md
+junie*.json
+
+# Editor swap/backup files
+*.swp
+*.swo
+
+# Visual Studio IDE
+.vs/
+.vscode/
+x64/
+x86/
+lib/
+obj/
+*.vcxproj.user
+*.aps
+docs
+CLAUDE.md
+.claude/

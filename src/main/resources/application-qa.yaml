@@ -1,0 +1,46 @@
+ktor:
+  application:
+    modules:
+      - io.smileinspector.cacheservice.ApplicationKt.module
+  deployment:
+    port: 33234
+
+app:
+  metadata:
+    service-name: ${SERVICE_NAME:lcs-qa}
+    environment: ${ENVIRONMENT:qa}
+    platform: ${PLATFORM:desktop}
+
+db:
+  fileName: "cacheservice.db"
+  driver: "org.sqlite.JDBC"
+
+smileinspector:
+  apiBaseUrl: "https://api.qa.example.com"
+  casePageSize: 100
+
+io:
+  smileinspector:
+    cacheservice:
+      mode: ${LCS_MODE:local}
+      localCacheFolder: "SmileInspectorFilesQA"
+      preload:
+        enabled: false
+        # Must not exceed cleanup.reserveLastDays, otherwise a preloaded case nobody opens is deleted
+        # by cleanup and downloaded again in a loop. LCS refuses to start when preload is enabled and this is violated.
+        syncLastDays: 10
+        lastCount: 20
+      cleanup:
+        enabled: true
+        reserveLastDays: 10
+        maxCacheSizeMb: 10240 # 10 GB
+      host: "localhost"
+      fileTransferRequestTimeoutMillis: 600000
+      fileTransferSocketTimeoutMillis: 180000
+      diffCalcMaxAttempts: 3
+      fileBufferSizeBytes: 65536
+      webLog:
+        enabled: true
+        path: "/v1/logs"
+        batchSize: 20
+        flushIntervalSec: 10
