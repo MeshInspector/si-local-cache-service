@@ -40,3 +40,7 @@ Commands:
 
 ## Windows installer
 The WiX installer in `installers/windows` expects the [WinSW](https://github.com/winsw/winsw) executable at `service-tools/windows/lcs-service.exe`.
+
+# License
+
+The source code in this repository is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). The full text is in [LICENSE](LICENSE).
