@@ -28,6 +28,7 @@ object LocalFileStorage {
     private val filesRepository = FilesRepository
     private const val LOCAL_CASE_FOLDERS = "case-folders"
     private const val DATA_DIR_ENV = "LCS_DATA_DIR"
+    private const val CASE_FOLDERS_DIR_ENV = "LCS_CASE_FOLDERS_DIR"
     private const val PARTIAL_FILE_SUFFIX = ".~part"
 
     fun init(env: ApplicationEnvironment) {
@@ -38,7 +39,9 @@ object LocalFileStorage {
         fileBufferSize = config.propertyOrNull("io.smileinspector.cacheservice.fileBufferSizeBytes")
             ?.getString()?.toIntOrNull()?.coerceAtLeast(1024) ?: fileBufferSize
         baseDir = ensureBaseDir()
-        log.info("LocalFileStorage configured with baseDir=$baseDir, bufferSize=$fileBufferSize and base http://$localHost:$localPort")
+        val oldCaseFoldersDir = File(baseDir, LOCAL_CASE_FOLDERS)
+        if (caseFoldersDir() != oldCaseFoldersDir) oldCaseFoldersDir.deleteRecursively()
+        log.info("LocalFileStorage configured with baseDir=$baseDir, caseFoldersDir=${caseFoldersDir()}, bufferSize=$fileBufferSize and base http://$localHost:$localPort")
     }
 
     suspend fun deleteCaseDirectory(caseId: String): Boolean = withContext(Dispatchers.IO) {
@@ -67,8 +70,11 @@ object LocalFileStorage {
         }
     }
 
-    fun getLocalCaseFolder(caseId: String): File =
-        File(File(createAndGetLocalDirectory(), LOCAL_CASE_FOLDERS), caseId)
+    fun getLocalCaseFolder(caseId: String): File = File(caseFoldersDir(), caseId)
+
+    private fun caseFoldersDir(): File =
+        System.getenv(CASE_FOLDERS_DIR_ENV)?.takeIf { it.isNotBlank() }?.let { File(it).absoluteFile }
+            ?: File(createAndGetLocalDirectory(), LOCAL_CASE_FOLDERS)
 
     suspend fun fillLocalCaseFolder(caseId: String, fileKeys: List<String>): File = withContext(Dispatchers.IO) {
         val baseDir = createAndGetLocalDirectory()

@@ -38,6 +38,11 @@ Commands:
   - macOS/Linux: build/native/nativeCompile/local-cache-service
   - Windows: build/native/nativeCompile/local-cache-service.exe
 
+## Build variants
+- `-PapiBaseUrl=<url>` overrides `smileinspector.apiBaseUrl` of the selected `application-<env>.yaml`.
+- `-PconfigDir=<dir>` takes `application-<env>.yaml` from `<dir>` instead of `src/main/resources`, for variants kept outside this repository.
+- `LCS_ENVIRONMENTS_FILE=<file.json>` adds variants for the Windows installer to `service-tools/windows/update_service_environment.py`, in the same shape as its `environments` dict.
+
 ## Windows installer
 The WiX installer in `installers/windows` expects the [WinSW](https://github.com/winsw/winsw) executable at `service-tools/windows/lcs-service.exe`.
 

@@ -30,6 +30,7 @@
   <executable>local-cache-service.exe</executable>
   <logpath>%ProgramData%\SmileInspector\logs</logpath>
   <env name="LCS_DATA_DIR" value="%ProgramData%\SmileInspector\data"/>
+  <env name="LCS_CASE_FOLDERS_DIR" value="%ProgramData%\SmileInspector\cases"/>
   <!-- roll-by-size-time crashes the wrapper at midnight (WinSW race, SI-4158) -->
   <log mode="roll-by-time">
     <pattern>yyyyMMdd</pattern>

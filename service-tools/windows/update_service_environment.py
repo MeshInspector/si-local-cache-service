@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sys
@@ -52,6 +53,7 @@ def write_service_config(base_path, settings):
     root_path = "\\".join([r"%ProgramData%", settings["root_folder"]])
     log_path = "\\".join([root_path, "logs"])
     data_path = "\\".join([root_path, "data"])
+    case_folders_path = "\\".join([root_path, "cases"])
 
     config = replace_tag(config, "id", settings["service_id"])
     config = replace_tag(config, "name", settings["service_name"])
@@ -59,6 +61,11 @@ def write_service_config(base_path, settings):
     config = re.sub(
         r'(<env name="LCS_DATA_DIR" value=")[^"]*(")',
         lambda m: m.group(1) + data_path + m.group(2),
+        config,
+    )
+    config = re.sub(
+        r'(<env name="LCS_CASE_FOLDERS_DIR" value=")[^"]*(")',
+        lambda m: m.group(1) + case_folders_path + m.group(2),
         config,
     )
 
@@ -84,8 +91,16 @@ def write_environment_info(base_path, wix_path, settings):
         environment_file.write(
             f'   <?define UpgradeCode="{settings["upgrade_code"]}" ?>\n'
         )
+        environment_file.write(
+            f'   <?define RootFolder="{settings["root_folder"]}" ?>\n'
+        )
         environment_file.write(" </Include>\n")
 
+
+extra_environments_file = os.environ.get("LCS_ENVIRONMENTS_FILE")
+if extra_environments_file:
+    with open(extra_environments_file, encoding="utf-8") as file:
+        environments.update(json.load(file))
 
 environment = str(sys.argv[1]).lower() if len(sys.argv) > 1 else "prod"
 

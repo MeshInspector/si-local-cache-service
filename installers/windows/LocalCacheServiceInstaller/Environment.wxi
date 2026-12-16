@@ -3,4 +3,5 @@
    <?define Name="SmileInspector LCS Service" ?>
    <?define ServiceId="SmileInspectorCache" ?>
    <?define UpgradeCode="5791F7A8-3980-459E-A6F7-69EE0E739A9F" ?>
+   <?define RootFolder="SmileInspector" ?>
  </Include>

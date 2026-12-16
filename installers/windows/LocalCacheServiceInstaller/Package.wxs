@@ -17,6 +17,26 @@
       </Directory>
     </StandardDirectory>
 
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAROOTFOLDER" Name="$(var.RootFolder)">
+        <Directory Id="CASESFOLDER" Name="cases" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- MSI does not push the new root permissions down to folders left by an older version -->
+    <SetProperty Id="ResetDataAcl" Sequence="execute" Before="ResetDataAcl"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[DATAROOTFOLDER]data&quot; /reset /T /C /Q" />
+    <SetProperty Id="ResetLogsAcl" Sequence="execute" Before="ResetLogsAcl"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[DATAROOTFOLDER]logs&quot; /reset /T /C /Q" />
+    <CustomAction Id="ResetDataAcl" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="ResetLogsAcl" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="ResetDataAcl" After="CreateFolders" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ResetLogsAcl" After="ResetDataAcl" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+
     <!-- The files inside this DirectoryRef are linked to
              the SmileInspectorLCS directory via INSTALLFOLDER -->
     <DirectoryRef Id="INSTALLFOLDER">
@@ -40,6 +60,13 @@
               Source="..\..\..\service-tools\windows\lcs-service.exe"
               KeyPath="true" />
         <RemoveFile Id="ALLFILES3" Name="*.*" On="both" />
+        <!-- Only SYSTEM and admins can open data and logs; users can read cases -->
+        <CreateFolder Directory="DATAROOTFOLDER">
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)" />
+        </CreateFolder>
+        <CreateFolder Directory="CASESFOLDER">
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FRFX;;;BU)" />
+        </CreateFolder>
         <ServiceInstall Id="ServiceInstaller"
                         Type="ownProcess"
                         Name="$(var.ServiceId)"

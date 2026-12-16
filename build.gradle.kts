@@ -100,18 +100,24 @@ dependencies {
 }
 
 val env = (findProperty("env") as String?) ?: "dev"
+val configDir = (findProperty("configDir") as String?)?.takeIf(String::isNotBlank) ?: "src/main/resources"
+val apiBaseUrl = (findProperty("apiBaseUrl") as String?)?.takeIf(String::isNotBlank)
 
 tasks.processResources {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    inputs.property("apiBaseUrl", apiBaseUrl ?: "")
 
     from("src/main/resources") {
         exclude("application-*.yaml")
         exclude("application-*.conf")
     }
 
-    from("src/main/resources") {
+    from(configDir) {
         include("application-$env.yaml")
         rename("application-$env.yaml", "application.yaml")
+        if (apiBaseUrl != null) {
+            filter { it.replace(Regex("^(\\s*apiBaseUrl:).*"), "\$1 \"$apiBaseUrl\"") }
+        }
     }
 }
 

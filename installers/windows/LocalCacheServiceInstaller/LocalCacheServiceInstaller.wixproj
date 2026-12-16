@@ -1,5 +1,8 @@
 ﻿<Project Sdk="WixToolset.Sdk/6.0.2">
   <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="6.0.2" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="Environment.wxi" />
     <Content Include="Version.wxi" />
   </ItemGroup>
