@@ -1,0 +1,46 @@
+name: SBOM
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Syft cannot read Gradle dependencies from build files, so the CycloneDX plugin is applied without changing them.
+      - name: Generate SBOM
+        run: |
+          cat > "$RUNNER_TEMP/cyclonedx.gradle" <<'EOF'
+          import org.cyclonedx.gradle.CyclonedxPlugin
+
+          initscript {
+              repositories {
+                  gradlePluginPortal()
+              }
+              dependencies {
+                  classpath 'org.cyclonedx.bom:org.cyclonedx.bom.gradle.plugin:3.6.1'
+              }
+          }
+
+          rootProject {
+              apply plugin: CyclonedxPlugin
+          }
+          EOF
+          ./gradlew --no-daemon cyclonedxBom --init-script "$RUNNER_TEMP/cyclonedx.gradle"
+          cp build/reports/cyclonedx/bom.json sbom.cdx.json
+      - name: Attach SBOM to release
+        run: gh release upload "$TAG" sbom*.cdx.json --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
